@@ -1,0 +1,53 @@
+# Результаты сборки и публикации (создаются заново через dotnet).
+**/[Bb]in/
+**/[Oo]bj/
+**/[Pp]ublish/
+/artifacts/
+**/TestResults/
+
+# Локальные настройки IDE и временные файлы.
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.log
+*.tmp
+*.bak
+*.orig
+*.rej
+*.coverage
+*.coveragexml
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Секреты и настройки PostgreSQL конкретного компьютера.
+.env
+.env.*
+!.env.example
+!.env.*.example
+.pgpass
+pgpass.conf
+pg_service.conf
+appsettings.Local.json
+
+# Локальные резервные копии и пути к ним.
+**/[Bb]ackups/
+*.dump
+*.backup
+*.sql.gz
+
+# Все текущие TXT и CSV в корне - инструкции, отчёты и протоколы, а не данные приложения.
+/*.txt
+/*.csv
+
+# SQL-скрипты настройки/анализа запускаются отдельно; приложение их не читает.
+/database_*.sql
+/database_inventory.json
+/tools/
+
+# Эти снимки созданы для проверок и не используются в руководстве пользователя.
+/Help/GuideImages/guide-preview.png
+/Help/GuideImages/reports.png
+/Help/GuideImages/theme-dark.png

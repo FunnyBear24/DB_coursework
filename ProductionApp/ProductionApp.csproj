@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ProductionApp.Common\ProductionApp.Common.csproj" />
+    <!-- Модули собираются вместе с EXE, но не становятся ссылками его кода. -->
+    <ModuleProject Include="..\Settings\Settings.csproj;..\Production\Production.csproj;..\Warehouse\Warehouse.csproj;..\References\References.csproj;..\Documents\Documents.csproj;..\Help\Help.csproj;..\Analytics\Analytics.csproj" />
+    <ProjectReference Include="@(ModuleProject)" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <!-- DLL находятся отдельно и будут явно загружаться по данным меню из БД. -->
+  <Target Name="CopyModules" AfterTargets="Build">
+    <MSBuild Projects="@(ModuleProject)" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="ModuleAssembly" />
+    </MSBuild>
+    <Copy SourceFiles="@(ModuleAssembly)" DestinationFolder="$(TargetDir)Modules" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="PublishModules" AfterTargets="Publish">
+    <MSBuild Projects="@(ModuleProject)" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="PublishedModuleAssembly" />
+    </MSBuild>
+    <Copy SourceFiles="@(PublishedModuleAssembly)" DestinationFolder="$(PublishDir)Modules" />
+  </Target>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="8.0.6" />
+    <!-- Среда выполнения графиков должна находиться рядом с EXE, хотя Analytics.dll загружается явно. -->
+    <PackageReference Include="LiveChartsCore.SkiaSharpView.WinForms" Version="2.0.4" />
+    <PackageReference Include="SkiaSharp.HarfBuzz" Version="3.119.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Images\welcome-machine.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\Help\GuideImages\*.png" Link="GuideImages\%(Filename)%(Extension)">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+</Project>
