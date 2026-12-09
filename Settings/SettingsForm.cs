@@ -17,19 +17,28 @@ internal sealed class SettingsForm : Form
         var theme = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
         theme.Items.AddRange(["Светлая", "Тёмная"]); theme.SelectedIndex = AppTheme.IsDark ? 1 : 0;
         AddRow(layout, "Шрифт", font, 1); AddRow(layout, "Размер текста", size, 2); AddRow(layout, "Тема оформления", theme, 3);
+        var bold = UiHelpers.Button(InterfacePreferences.Current.Bold ? "Жирный текст: вкл." : "Жирный текст: выкл.");
+        AddRow(layout, "Начертание", bold, 4);
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = true };
         var save = UiHelpers.Button("Применить и сохранить", AppTheme.Accent);
         var reset = UiHelpers.Button("По умолчанию");
         var status = new Label { AutoSize = true, Dock = DockStyle.Top, ForeColor = AppTheme.Error };
         void Apply(InterfaceSettings settings)
         {
-            try { InterfacePreferences.Save(settings); status.Text = "Настройки применены и сохранятся после перезапуска."; }
+            try
+            {
+                InterfacePreferences.Save(settings);
+                bold.Text = settings.Bold ? "Жирный текст: вкл." : "Жирный текст: выкл.";
+                status.Text = "Настройки применены и сохранятся после перезапуска.";
+            }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { status.Text = "Не удалось сохранить настройки в профиле Windows."; }
         }
-        save.Click += (_, _) => Apply(new InterfaceSettings((string)font.SelectedItem!, (float)size.Value, theme.SelectedIndex == 1 ? "#182433" : "#EDF4FA"));
+        // Кнопка сразу переключает начертание и сохраняет его вместе с остальными настройками.
+        bold.Click += (_, _) => Apply(InterfacePreferences.Current with { Bold = !InterfacePreferences.Current.Bold });
+        save.Click += (_, _) => Apply(new InterfaceSettings((string)font.SelectedItem!, (float)size.Value, theme.SelectedIndex == 1 ? "#182433" : "#EDF4FA", InterfacePreferences.Current.Bold));
         reset.Click += (_, _) => { font.SelectedItem = "Segoe UI"; size.Value = 10; theme.SelectedIndex = 0; Apply(new InterfaceSettings()); };
-        buttons.Controls.AddRange([save, reset]); layout.Controls.Add(buttons, 0, 4); layout.SetColumnSpan(buttons, 2);
-        layout.Controls.Add(status, 0, 5); layout.SetColumnSpan(status, 2); Controls.Add(layout);
+        buttons.Controls.AddRange([save, reset]); layout.Controls.Add(buttons, 0, 5); layout.SetColumnSpan(buttons, 2);
+        layout.Controls.Add(status, 0, 6); layout.SetColumnSpan(status, 2); Controls.Add(layout);
     }
     private static void AddRow(TableLayoutPanel layout, string text, Control control, int row)
     {

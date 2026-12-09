@@ -26,9 +26,12 @@ public static class AppTheme
 
     public static void Apply(Form form)
     {
-        form.Font = GetFont(InterfacePreferences.Current.FontName, InterfacePreferences.Current.FontSize);
+        form.Font = GetFont(InterfacePreferences.Current.FontName, InterfacePreferences.Current.FontSize,
+            InterfacePreferences.Current.Bold ? FontStyle.Bold : FontStyle.Regular);
         form.ForeColor = Text; form.BackColor = Background; form.AutoScaleMode = AutoScaleMode.Font;
         var watched = new HashSet<Control>();
+        // Запоминаем исходное начертание, чтобы при отключении жирного текста сохранить заголовки.
+        var originalStyles = new Dictionary<Control, FontStyle>();
         void MenuItemAdded(object? sender, ToolStripItemEventArgs e)
         {
             if (sender is MenuStrip menu) ColorMenu(menu.Items, menu.Renderer);
@@ -42,6 +45,12 @@ public static class AppTheme
         void Watch(Control control)
         {
             if (!watched.Add(control)) return;
+            bool ownFont = System.ComponentModel.TypeDescriptor.GetProperties(control)["Font"]?.ShouldSerializeValue(control) == true;
+            var originalStyle = control == form ? FontStyle.Regular : ownFont ? control.Font.Style
+                : control.Parent is not null ? originalStyles.GetValueOrDefault(control.Parent) : FontStyle.Regular;
+            originalStyles[control] = originalStyle;
+            if (InterfacePreferences.Current.Bold)
+                control.Font = GetFont(control.Font.Name, control.Font.Size, originalStyle | FontStyle.Bold);
             control.ControlAdded += Added;
             if (control is ComboBox combo) { combo.DrawMode = DrawMode.OwnerDrawFixed; combo.DrawItem += DrawCombo; }
             if (control is TabControl tabs) { tabs.DrawMode = TabDrawMode.OwnerDrawFixed; tabs.Padding = new Point(16, 5); tabs.DrawItem += DrawTab; }
@@ -53,14 +62,14 @@ public static class AppTheme
             if (form.IsDisposed) return;
             var controls = AllControls(form).ToArray();
             var sizes = controls.Select(c => c.Font.Size * current.FontSize / previous.FontSize).ToArray();
-            var styles = controls.Select(c => c.Font.Style).ToArray();
+            var styles = controls.Select(c => originalStyles.GetValueOrDefault(c)).ToArray();
             var oldBackground = ColorTranslator.FromHtml(previous.Background);
             var oldSurface = Dark(oldBackground) ? Color.FromArgb(34, 50, 70) : Color.White;
             var oldText = Dark(oldBackground) ? Color.FromArgb(234, 240, 246) : Color.FromArgb(36, 52, 71);
             form.SuspendLayout();
             for (int i = 0; i < controls.Length; i++)
             {
-                controls[i].Font = GetFont(current.FontName, sizes[i], styles[i]);
+                controls[i].Font = GetFont(current.FontName, sizes[i], current.Bold ? styles[i] | FontStyle.Bold : styles[i]);
                 Colors(controls[i], oldBackground, oldSurface, oldText);
             }
             form.ResumeLayout(true);

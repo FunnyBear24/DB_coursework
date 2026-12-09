@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace ProductionApp.Common;
 
-public sealed record InterfaceSettings(string FontName = "Segoe UI", float FontSize = 10, string Background = "#EDF4FA");
+public sealed record InterfaceSettings(string FontName = "Segoe UI", float FontSize = 10, string Background = "#EDF4FA", bool Bold = false);
 
 public static class InterfacePreferences
 {
